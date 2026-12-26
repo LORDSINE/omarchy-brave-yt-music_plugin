@@ -24,7 +24,6 @@ PanelWindow {
   readonly property var bar: host ? host.bar : null
   readonly property bool shown: !!host
     && host.miniOpen
-    && (host.hasSession || host.miniOpenedWhileIdle)
     && !(host.miniHideOnFullscreen && host.underFullscreen)
 
   readonly property real screenW: width > 1 ? width : (screen ? screen.width : 1920)

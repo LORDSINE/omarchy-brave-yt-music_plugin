@@ -49,7 +49,6 @@ Ui.Panel {
   // Floating all-workspaces mini-player state
   property bool miniOpen: false
   property bool miniKeepAlive: false
-  property bool miniOpenedWhileIdle: false
 
   readonly property bool vertical: bar ? bar.vertical : false
   readonly property int barSize: bar ? bar.barSize : Style.bar.sizeHorizontal
@@ -292,7 +291,6 @@ Ui.Panel {
   function openMini() {
     miniUnloadTimer.stop()
     miniKeepAlive = true
-    miniOpenedWhileIdle = !hasSession
     miniOpen = true
     if (opened) close()
     if (player) player.positionChanged()
@@ -301,7 +299,6 @@ Ui.Panel {
 
   function closeMini() {
     miniOpen = false
-    miniOpenedWhileIdle = false
     miniUnloadTimer.restart()
   }
 
@@ -554,7 +551,6 @@ Ui.Panel {
     if (!hasSession) {
       clearLyricsDisplay()
     } else {
-      miniOpenedWhileIdle = false
       scheduleLyricsFetch()
     }
   }
