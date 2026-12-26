@@ -70,8 +70,16 @@ PanelWindow {
     return String(host.lyricsLines[activeLyricIdx].text || "")
   }
 
-  // Collapsed sleeve + vinyl geometry
-  readonly property real sleeveSize: Style.space(52)
+  // Collapsed sleeve + vinyl geometry (enlarges 1.5x immediately on hover)
+  property real hoverZoom: (shown && !expanded && sleeveMouse.containsMouse) ? 1.5 : 1.0
+  Behavior on hoverZoom {
+    NumberAnimation {
+      duration: Style.duration(200)
+      easing.type: Easing.Bezier
+      easing.bezierCurve: Style.easeOut
+    }
+  }
+  readonly property real sleeveSize: Math.round(Style.space(52) * hoverZoom)
   readonly property real discDiameter: Math.round(sleeveSize - Style.space(4))
   readonly property real maxDiscPeek: Math.round(discDiameter * 0.56)
   property real discOut: (shown && !expanded && isPlaying) ? 1 : 0
@@ -311,7 +319,7 @@ PanelWindow {
         text: "󰗃"
         color: miniWindow.isPlaying ? Commons.Color.accent : miniWindow.dimFg
         font.family: miniWindow.fontFam
-        font.pixelSize: Style.font.title
+        font.pixelSize: Math.round(Style.font.title * miniWindow.hoverZoom)
       }
 
       // Subtle right-edge sleeve crease highlight for tactile depth
