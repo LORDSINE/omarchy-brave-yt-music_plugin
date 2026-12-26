@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "dxn.yt-music",
+  "name": "YouTube Music",
+  "version": "1.0.0",
+  "author": "dxn",
+  "license": "MIT",
+  "description": "Open YouTube Music in Brave and show track details in the bar only while YouTube Music is actively playing in Brave.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "YouTube Music",
+    "description": "Launch YouTube Music in Brave and display now-playing details only while playing in Brave.",
+    "category": "Media",
+    "aliases": [
+      "yt",
+      "ytmusic",
+      "youtube",
+      "music",
+      "brave"
+    ],
+    "allowMultiple": false,
+    "defaultSection": "centerEnd",
+    "defaults": {
+      "maxTitleWidth": 180,
+      "showArtist": true,
+      "showIconWhenIdle": true,
+      "appMode": false,
+      "autoPlayOnOpen": true,
+      "scrollLongTitles": true,
+      "showLyrics": true
+    },
+    "schema": [
+      {
+        "key": "maxTitleWidth",
+        "type": "integer",
+        "label": "Maximum track label width",
+        "description": "Width in pixels allocated to the scrolling song title in the bar.",
+        "min": 80,
+        "max": 320,
+        "step": 20,
+        "defaultValue": 180
+      },
+      {
+        "key": "showArtist",
+        "type": "boolean",
+        "label": "Show artist beside song title",
+        "defaultValue": true
+      },
+      {
+        "key": "showIconWhenIdle",
+        "type": "boolean",
+        "label": "Show launch icon when not playing",
+        "description": "Keep a compact YouTube Music icon in the bar to open Brave when nothing is playing.",
+        "defaultValue": true
+      },
+      {
+        "key": "appMode",
+        "type": "boolean",
+        "label": "Open in a dedicated Brave app window",
+        "description": "Launch Brave with --app=https://music.youtube.com using your normal Brave profile instead of a regular browser tab.",
+        "defaultValue": false
+      },
+      {
+        "key": "autoPlayOnOpen",
+        "type": "boolean",
+        "label": "Resume paused playback on click",
+        "description": "When clicking the idle icon while YouTube Music is paused in Brave, resume playback as well as focusing Brave.",
+        "defaultValue": true
+      },
+      {
+        "key": "scrollLongTitles",
+        "type": "boolean",
+        "label": "Scroll long track titles",
+        "description": "Smoothly scroll track titles wider than the bar slot while playing.",
+        "defaultValue": true
+      },
+      {
+        "key": "showLyrics",
+        "type": "boolean",
+        "label": "Show lyrics in popup",
+        "description": "Fetch synced or plain lyrics from lrclib.net on demand when the playback popup is open.",
+        "defaultValue": true
+      }
+    ]
+  }
+}
