@@ -130,6 +130,68 @@ function lyricsCacheKey(title, artist, durationSec) {
   return normTitle + "\u001f" + normArtist + "\u001f" + bucket
 }
 
+function miniBounds(screenW, screenH, cardW, cardH, barPosition, barSize, margin) {
+  var sw = Math.max(1, Number(screenW) || 1)
+  var sh = Math.max(1, Number(screenH) || 1)
+  var cw = Math.max(1, Number(cardW) || 1)
+  var ch = Math.max(1, Number(cardH) || 1)
+  var pad = Math.max(0, Number(margin) || 0)
+  var bar = Math.max(0, Number(barSize) || 0)
+  var pos = String(barPosition || "top")
+
+  var minX = pad + (pos === "left" ? bar : 0)
+  var minY = pad + (pos === "top" ? bar : 0)
+  var maxX = Math.max(minX, sw - cw - pad - (pos === "right" ? bar : 0))
+  var maxY = Math.max(minY, sh - ch - pad - (pos === "bottom" ? bar : 0))
+  return { minX: minX, minY: minY, maxX: maxX, maxY: maxY }
+}
+
+function defaultMiniOrigin(corner, screenW, screenH, cardW, cardH, barPosition, barSize, margin) {
+  var b = miniBounds(screenW, screenH, cardW, cardH, barPosition, barSize, margin)
+  var key = String(corner || "bottom-right").toLowerCase()
+  var x = key.indexOf("left") !== -1 ? b.minX : b.maxX
+  var y = key.indexOf("top") !== -1 ? b.minY : b.maxY
+  return { x: Math.round(x), y: Math.round(y) }
+}
+
+function clampMiniOrigin(x, y, screenW, screenH, cardW, cardH, barPosition, barSize, margin) {
+  var b = miniBounds(screenW, screenH, cardW, cardH, barPosition, barSize, margin)
+  var nx = Number(x)
+  var ny = Number(y)
+  if (!isFinite(nx)) nx = b.maxX
+  if (!isFinite(ny)) ny = b.maxY
+  return {
+    x: Math.round(Math.max(b.minX, Math.min(b.maxX, nx))),
+    y: Math.round(Math.max(b.minY, Math.min(b.maxY, ny)))
+  }
+}
+
+function findBraveAudioNode(nodes) {
+  var list = toList(nodes)
+  for (var i = 0; i < list.length; i++) {
+    var node = list[i]
+    if (!node || !node.isStream || !node.audio) continue
+    var props = (node.ready && node.properties) ? node.properties : (node.properties || {})
+    var label = [
+      props["application.name"] || "",
+      props["application.process.binary"] || "",
+      props["node.name"] || "",
+      node.description || "",
+      node.name || ""
+    ].join(" ")
+    if (/\bbrave\b/i.test(label)) return node
+  }
+  return null
+}
+
+function volumeIcon(volume, muted) {
+  var numeric = Number(volume)
+  if (muted === true || !isFinite(numeric) || numeric <= 0.001) return "󰝟"
+  if (numeric < 0.34) return "\uf026"
+  if (numeric < 0.67) return "\uf027"
+  return "󰕾"
+}
+
 function isBravePlayer(candidate) {
   if (!candidate) return false
   var dbusName = String(candidate.dbusName || "").toLowerCase()
@@ -416,6 +478,11 @@ if (typeof module !== "undefined") {
     parsePlainLyrics: parsePlainLyrics,
     activeLyricIndex: activeLyricIndex,
     lyricsCacheKey: lyricsCacheKey,
+    miniBounds: miniBounds,
+    defaultMiniOrigin: defaultMiniOrigin,
+    clampMiniOrigin: clampMiniOrigin,
+    findBraveAudioNode: findBraveAudioNode,
+    volumeIcon: volumeIcon,
     isBravePlayer: isBravePlayer,
     playerPid: playerPid,
     isPlayerPlaying: isPlayerPlaying,
