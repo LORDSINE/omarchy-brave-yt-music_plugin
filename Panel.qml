@@ -46,6 +46,11 @@ Ui.Panel {
   property var lyricsCache: ({})
   property var lyricsCacheOrder: []
 
+  // Floating all-workspaces mini-player state
+  property bool miniOpen: false
+  property bool miniKeepAlive: false
+  property bool miniOpenedWhileIdle: false
+
   readonly property bool vertical: bar ? bar.vertical : false
   readonly property int barSize: bar ? bar.barSize : Style.bar.sizeHorizontal
   readonly property color contentForeground: bar ? bar.foreground : Commons.Color.foreground
@@ -60,10 +65,13 @@ Ui.Panel {
   readonly property bool autoPlayOnOpen: setting("autoPlayOnOpen", true) !== false
   readonly property bool scrollLongTitles: setting("scrollLongTitles", true) !== false
   readonly property bool showLyrics: setting("showLyrics", true) !== false
+  readonly property string miniPosition: setting("miniPosition", "bottom-right")
+  readonly property bool miniHideOnFullscreen: setting("miniHideOnFullscreen", true) !== false
 
   readonly property bool playing: previewPlaying || playerPlaying
   readonly property bool showBarDetails: previewPlaying || barDetailsVisible
   readonly property bool hasSession: previewPlaying || player !== null
+  readonly property bool lyricsSurfaceOpen: opened || miniOpen
   readonly property bool hasLyrics: showLyrics && hasSession && lyricsLines.length > 0
   readonly property real currentPosition: progressSlider.dragging
     ? progressSlider.liveValue
@@ -204,7 +212,7 @@ Ui.Panel {
   }
 
   function requestLyrics() {
-    if (!showLyrics || !opened || !hasSession) return
+    if (!showLyrics || !lyricsSurfaceOpen || !hasSession) return
     if (previewLyrics !== "") {
       var previewSynced = Model.parseSyncedLyrics(previewLyrics)
       if (previewSynced.length > 0) {
@@ -251,7 +259,7 @@ Ui.Panel {
   }
 
   function scheduleLyricsFetch() {
-    if (!showLyrics || !opened || !hasSession) return
+    if (!showLyrics || !lyricsSurfaceOpen || !hasSession) return
     var key = currentLyricsKey()
     if (key && lyricsCache[key] !== undefined) {
       applyLyricsEntry(key, lyricsCache[key])
@@ -279,6 +287,27 @@ Ui.Panel {
     }
     launcherProc.command = cmd
     launcherProc.running = true
+  }
+
+  function openMini() {
+    miniUnloadTimer.stop()
+    miniKeepAlive = true
+    miniOpenedWhileIdle = !hasSession
+    miniOpen = true
+    if (opened) close()
+    if (player) player.positionChanged()
+    requestLyrics()
+  }
+
+  function closeMini() {
+    miniOpen = false
+    miniOpenedWhileIdle = false
+    miniUnloadTimer.restart()
+  }
+
+  function toggleMini() {
+    if (miniOpen) closeMini()
+    else openMini()
   }
 
   function focusBraveWorkspace() {
@@ -345,15 +374,21 @@ Ui.Panel {
   }
 
   Timer {
+    id: miniUnloadTimer
+    interval: 220
+    onTriggered: if (!root.miniOpen) root.miniKeepAlive = false
+  }
+
+  Timer {
     id: lyricsFetchDebounce
     interval: 220
     onTriggered: root.requestLyrics()
   }
 
-  // Tick playback position only while the popup is open and music is actively playing.
+  // Tick playback position only while the popup or mini-player is open and playing.
   Timer {
     interval: root.lyricsSynced ? 400 : 1000
-    running: root.opened && root.playerPlaying && root.player !== null
+    running: root.lyricsSurfaceOpen && root.playerPlaying && root.player !== null
     repeat: true
     onTriggered: if (root.player) root.player.positionChanged()
   }
@@ -457,7 +492,7 @@ Ui.Panel {
       var currentKey = root.currentLyricsKey()
       if (currentKey && currentKey === finishedKey) {
         root.applyLyricsEntry(finishedKey, entry)
-      } else if (root.opened && root.showLyrics && currentKey && currentKey !== root.lyricsLoadedKey) {
+      } else if (root.lyricsSurfaceOpen && root.showLyrics && currentKey && currentKey !== root.lyricsLoadedKey) {
         root.scheduleLyricsFetch()
       }
     }
@@ -481,6 +516,7 @@ Ui.Panel {
         lyricsAvailable: root.hasLyrics,
         lyricsSynced: root.lyricsSynced,
         lyricsLineCount: root.lyricsLines.length,
+        miniOpen: root.miniOpen,
         evaluations: evalResult.evaluations
       })
     }
@@ -489,6 +525,9 @@ Ui.Panel {
     function playPause(): void { root.togglePlayback() }
     function previous(): void { root.previousTrack() }
     function next(): void { root.nextTrack() }
+    function toggleMini(): void { root.toggleMini() }
+    function openMini(): void { root.openMini() }
+    function closeMini(): void { root.closeMini() }
   }
 
   Component.onCompleted: {
@@ -512,12 +551,16 @@ Ui.Panel {
     if (hasSession) scheduleLyricsFetch()
   }
   onHasSessionChanged: {
-    if (!hasSession) clearLyricsDisplay()
-    else scheduleLyricsFetch()
+    if (!hasSession) {
+      clearLyricsDisplay()
+    } else {
+      miniOpenedWhileIdle = false
+      scheduleLyricsFetch()
+    }
   }
   onShowLyricsChanged: {
     if (!showLyrics) clearLyricsDisplay()
-    else if (opened) requestLyrics()
+    else if (lyricsSurfaceOpen) requestLyrics()
   }
   onToplevelsChanged: {
     updateWindows()
@@ -709,6 +752,7 @@ Ui.Panel {
         else if (text === "n") root.nextTrack()
         else if (text === "p") root.previousTrack()
         else if (text === "l" && root.hasLyrics) root.lyricsCollapsed = !root.lyricsCollapsed
+        else if (text === "m") root.toggleMini()
         else if (text === "o") root.openInBrave(true)
       }
 
@@ -747,6 +791,18 @@ Ui.Panel {
               font.pixelSize: Style.font.caption
               elide: Text.ElideRight
             }
+          }
+
+          Ui.PanelActionButton {
+            iconText: "󰐃"
+            tooltipText: root.miniOpen ? strings.t("mini.unpin") : strings.t("mini.popout")
+            foreground: root.miniOpen ? Commons.Color.accent : root.contentForeground
+            hoverColor: Commons.Color.accent
+            bordered: true
+            outlined: root.miniOpen
+            fontFamily: root.contentFontFamily
+            size: Style.space(28)
+            onClicked: root.toggleMini()
           }
 
           Ui.Button {
@@ -1137,6 +1193,18 @@ Ui.Panel {
           horizontalAlignment: Text.AlignHCenter
           wrapMode: Text.WordWrap
         }
+      }
+    }
+  }
+
+  Loader {
+    id: miniLoader
+    active: (root.miniOpen || root.miniKeepAlive) && root.bar !== null
+    sourceComponent: Component {
+      MiniPlayer {
+        host: root
+        anchorItem: iconButton
+        i18n: strings
       }
     }
   }
