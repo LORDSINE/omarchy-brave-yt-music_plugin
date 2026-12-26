@@ -69,8 +69,8 @@ PanelWindow {
     return String(host.lyricsLines[activeLyricIdx].text || "")
   }
 
-  // Collapsed sleeve + vinyl geometry (enlarges 1.5x immediately on hover)
-  property real hoverZoom: (shown && !expanded && sleeveMouse.containsMouse) ? 1.5 : 1.0
+  // Collapsed sleeve + vinyl geometry (enlarges 1.5x immediately on hover; stays steady while dragging)
+  property real hoverZoom: (shown && !expanded && (sleeveMouse.containsMouse || sleeveMouse.pressed)) ? 1.5 : 1.0
   Behavior on hoverZoom {
     NumberAnimation {
       duration: Style.duration(200)
@@ -142,6 +142,41 @@ PanelWindow {
 
   mask: Region {
     item: miniWindow.shown ? miniWindow.activeMaskItem : null
+  }
+
+  // Crisp vector-style YouTube Music circular badge shown while loading / when no artwork exists.
+  component YtMusicLogo: Item {
+    id: logoRoot
+    readonly property real badgeSize: Math.max(18, Math.round(Math.min(width, height) * 0.62))
+
+    Rectangle {
+      id: outerDisc
+      anchors.centerIn: parent
+      width: logoRoot.badgeSize
+      height: width
+      radius: width / 2
+      color: "#FF0033"
+
+      Rectangle {
+        anchors.centerIn: parent
+        width: Math.round(parent.width * 0.66)
+        height: width
+        radius: width / 2
+        color: "transparent"
+        border.width: Math.max(1, Math.round(parent.width * 0.055))
+        border.color: "#FFFFFF"
+      }
+
+      Text {
+        anchors.centerIn: parent
+        anchors.horizontalCenterOffset: Math.max(1, Math.round(parent.width * 0.03))
+        textFormat: Text.PlainText
+        text: "󰐊"
+        color: "#FFFFFF"
+        font.family: miniWindow.fontFam
+        font.pixelSize: Math.max(10, Math.round(parent.width * 0.48))
+      }
+    }
   }
 
   // =========================================================================
@@ -299,26 +334,32 @@ PanelWindow {
       )
       clip: true
 
-      Ui.SizedImage {
-        id: sleeveArt
+      // Fixed decode bound (sized for 1.5x hover zoom) so zooming/dragging scales on GPU
+      // without triggering async image re-decodes or flashing the placeholder logo.
+      Item {
         anchors.fill: parent
         anchors.margins: Style.space(2)
-        crop: true
-        cache: false
-        url: miniWindow.visible && miniWindow.host && miniWindow.host.artUrl !== ""
-          ? miniWindow.host.artUrl
-          : ""
-        visible: String(url) !== ""
+        clip: true
+
+        Image {
+          id: sleeveArt
+          anchors.fill: parent
+          source: miniWindow.visible && miniWindow.host && miniWindow.host.artUrl !== ""
+            ? miniWindow.host.artUrl
+            : ""
+          sourceSize.width: 180
+          sourceSize.height: 180
+          fillMode: Image.PreserveAspectCrop
+          asynchronous: true
+          cache: true
+          smooth: true
+          visible: String(source) !== "" && status === Image.Ready
+        }
       }
 
-      Text {
-        anchors.centerIn: parent
-        textFormat: Text.PlainText
-        visible: sleeveArt.status !== Image.Ready
-        text: "󰗃"
-        color: miniWindow.isPlaying ? Commons.Color.accent : miniWindow.dimFg
-        font.family: miniWindow.fontFam
-        font.pixelSize: Math.round(Style.font.title * miniWindow.hoverZoom)
+      YtMusicLogo {
+        anchors.fill: parent
+        visible: !sleeveArt.visible
       }
 
       // Subtle right-edge sleeve crease highlight for tactile depth
@@ -573,24 +614,30 @@ PanelWindow {
           color: Style.normalFillFor(miniWindow.fg, Commons.Color.accent)
           borderSpec: Border.controlSpec("normal", miniWindow.fg, Commons.Color.accent)
 
-          Ui.SizedImage {
-            id: miniArt
+          Item {
             anchors.fill: parent
             anchors.margins: Style.space(2)
-            crop: true
-            cache: false
-            url: miniWindow.visible && miniWindow.host && miniWindow.host.artUrl !== "" ? miniWindow.host.artUrl : ""
-            visible: String(url) !== ""
+            clip: true
+
+            Image {
+              id: miniArt
+              anchors.fill: parent
+              source: miniWindow.visible && miniWindow.host && miniWindow.host.artUrl !== ""
+                ? miniWindow.host.artUrl
+                : ""
+              sourceSize.width: 180
+              sourceSize.height: 180
+              fillMode: Image.PreserveAspectCrop
+              asynchronous: true
+              cache: true
+              smooth: true
+              visible: String(source) !== "" && status === Image.Ready
+            }
           }
 
-          Text {
-            anchors.centerIn: parent
-            textFormat: Text.PlainText
-            visible: miniArt.status !== Image.Ready
-            text: "󰝚"
-            color: miniWindow.dimFg
-            font.family: miniWindow.fontFam
-            font.pixelSize: Style.font.title
+          YtMusicLogo {
+            anchors.fill: parent
+            visible: !miniArt.visible
           }
 
           MouseArea {
