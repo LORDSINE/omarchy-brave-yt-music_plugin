@@ -32,7 +32,9 @@
       "appMode": false,
       "autoPlayOnOpen": true,
       "scrollLongTitles": true,
-      "showLyrics": true
+      "showLyrics": true,
+      "miniPosition": "bottom-right",
+      "miniHideOnFullscreen": true
     },
     "schema": [
       {
@@ -84,6 +86,20 @@
         "type": "boolean",
         "label": "Show lyrics in popup",
         "description": "Fetch synced or plain lyrics from lrclib.net on demand when the playback popup is open.",
+        "defaultValue": true
+      },
+      {
+        "key": "miniPosition",
+        "type": "string",
+        "label": "Floating mini-player corner",
+        "description": "Default corner for the all-workspaces popout: bottom-right, bottom-left, top-right, or top-left.",
+        "defaultValue": "bottom-right"
+      },
+      {
+        "key": "miniHideOnFullscreen",
+        "type": "boolean",
+        "label": "Hide mini-player over fullscreen windows",
+        "description": "Automatically hide the floating mini-player while a fullscreen app is active.",
         "defaultValue": true
       }
     ]

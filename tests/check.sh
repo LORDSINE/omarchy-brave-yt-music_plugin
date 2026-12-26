@@ -39,31 +39,33 @@ echo "==> Checking translation JSON..."
 jq -e . "$DIR/i18n/en.json" >/dev/null
 
 echo "==> Checking QML plain-text safety..."
-# Every Text item owned by Panel.qml should explicitly declare textFormat: Text.PlainText
-python3 - "$DIR/Panel.qml" <<'PY'
+# Every Text item owned by plugin QML files should explicitly declare textFormat: Text.PlainText
+python3 - "$DIR/Panel.qml" "$DIR/MiniPlayer.qml" <<'PY'
 import re, sys
 
-src = open(sys.argv[1], encoding="utf-8").read()
-# Find each `Text {` block (non-greedy up to first nested `{` or matching `}`)
-blocks = list(re.finditer(r'\bText\s*\{', src))
-assert len(blocks) > 0, "Expected Text items in Panel.qml"
-missing = []
-for m in blocks:
-    start = m.end()
-    depth = 1
-    i = start
-    while i < len(src) and depth > 0:
-        if src[i] == '{':
-            depth += 1
-        elif src[i] == '}':
-            depth -= 1
-        i += 1
-    body = src[start:i-1]
-    if "textFormat: Text.PlainText" not in body:
-        line = src[:m.start()].count("\n") + 1
-        missing.append(line)
-assert not missing, f"Text blocks missing textFormat: Text.PlainText at lines: {missing}"
-print(f"Verified {len(blocks)} Text blocks all set textFormat: Text.PlainText.")
+total = 0
+for path in sys.argv[1:]:
+    src = open(path, encoding="utf-8").read()
+    blocks = list(re.finditer(r'\bText\s*\{', src))
+    assert len(blocks) > 0, f"Expected Text items in {path}"
+    missing = []
+    for m in blocks:
+        start = m.end()
+        depth = 1
+        i = start
+        while i < len(src) and depth > 0:
+            if src[i] == '{':
+                depth += 1
+            elif src[i] == '}':
+                depth -= 1
+            i += 1
+        body = src[start:i-1]
+        if "textFormat: Text.PlainText" not in body:
+            line = src[:m.start()].count("\n") + 1
+            missing.append(line)
+    assert not missing, f"{path}: Text blocks missing textFormat: Text.PlainText at lines: {missing}"
+    total += len(blocks)
+print(f"Verified {total} Text blocks across {len(sys.argv)-1} QML files all set textFormat: Text.PlainText.")
 PY
 
 echo "==> Running unit tests..."

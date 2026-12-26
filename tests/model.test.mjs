@@ -334,4 +334,39 @@ function makeWindow(overrides = {}) {
   assert.equal(Model.parsePlainLyrics(huge).length, Model.MAX_LYRIC_LINES)
 }
 
-console.log("All 15 test suites passed.")
+// 16. Floating mini-player positioning & drag clamping across corners and bar edges.
+{
+  const br = Model.defaultMiniOrigin("bottom-right", 1920, 1080, 304, 180, "top", 26, 12)
+  assert.deepEqual(br, { x: 1604, y: 888 })
+
+  const tl = Model.defaultMiniOrigin("top-left", 1920, 1080, 304, 180, "top", 26, 12)
+  assert.deepEqual(tl, { x: 12, y: 38 })
+
+  const blBottomBar = Model.defaultMiniOrigin("bottom-left", 1920, 1080, 304, 180, "bottom", 26, 12)
+  assert.deepEqual(blBottomBar, { x: 12, y: 862 })
+
+  // Dragging off-screen clamps cleanly inside usable bounds.
+  const clampedLow = Model.clampMiniOrigin(-500, -100, 1920, 1080, 304, 180, "top", 26, 12)
+  assert.deepEqual(clampedLow, { x: 12, y: 38 })
+
+  const clampedHigh = Model.clampMiniOrigin(9999, 9999, 1920, 1080, 304, 180, "top", 26, 12)
+  assert.deepEqual(clampedHigh, { x: 1604, y: 888 })
+}
+
+// 17. PipeWire Brave audio stream lookup and volume icon mapping.
+{
+  const sink = { isStream: false, audio: { volume: 0.8 }, name: "alsa_output" }
+  const firefox = { isStream: true, audio: { volume: 0.5 }, properties: { "application.name": "Firefox" } }
+  const brave = { isStream: true, ready: true, audio: { volume: 0.7 }, properties: { "application.name": "Brave" } }
+
+  assert.equal(Model.findBraveAudioNode([sink, firefox]), null)
+  assert.equal(Model.findBraveAudioNode({ 0: sink, 1: firefox, 2: brave, length: 3 }), brave)
+
+  assert.equal(Model.volumeIcon(0.8, true), "󰝟")
+  assert.equal(Model.volumeIcon(0, false), "󰝟")
+  assert.equal(Model.volumeIcon(0.2, false), "\uf026")
+  assert.equal(Model.volumeIcon(0.5, false), "\uf027")
+  assert.equal(Model.volumeIcon(0.9, false), "󰕾")
+}
+
+console.log("All 17 test suites passed.")
