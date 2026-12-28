@@ -8,16 +8,16 @@ A native [Omarchy](https://omarchy.org/) shell plugin built for playing **YouTub
 
 | Active (Playing / Paused in Brave) | Idle (No YouTube Music Tab) |
 | :---: | :---: |
-| ![Taskbar widget while playing](docs/screenshots/bar-playing.png) | ![Taskbar widget when idle](docs/screenshots/bar-idle.png) |
+| <img src="docs/screenshots/bar-playing.png" alt="Taskbar widget while playing" width="360" /> | <img src="docs/screenshots/bar-idle.png" alt="Taskbar widget when idle" width="134" /> |
 
 ### Floating All-Workspaces Mini-Player & Synced Lyrics Popup
 
 | Packed Vinyl Sleeve (Spins While Playing) | Expanded Floating Mini-Player |
 | :---: | :---: |
-| ![Packed album cover with spinning vinyl disc](docs/screenshots/mini-vinyl.png) | ![Expanded floating mini-player with live lyric and volume](docs/screenshots/mini-expanded.png) |
+| <img src="docs/screenshots/mini-vinyl.png" alt="Packed album cover with spinning vinyl disc" width="220" /> | <img src="docs/screenshots/mini-expanded.png" alt="Expanded floating mini-player with live lyric and volume" width="360" /> |
 
 <p align="center">
-  <img src="docs/screenshots/popup-lyrics.png" alt="Dropdown playback popup with synced lyrics" width="360" />
+  <img src="docs/screenshots/popup-lyrics.png" alt="Dropdown playback popup with synced lyrics" width="370" />
 </p>
 
 ## Features
