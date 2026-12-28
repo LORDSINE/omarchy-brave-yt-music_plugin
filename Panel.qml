@@ -315,6 +315,8 @@ Ui.Panel {
 
   function handleBarClick(mouseButton) {
     if (mouseButton === Qt.LeftButton) {
+      rightClickTimer.stop()
+      toggle()
       return
     }
     if (mouseButton === Qt.RightButton) {
@@ -339,7 +341,7 @@ Ui.Panel {
   Timer {
     id: rightClickTimer
     interval: 280
-    onTriggered: root.toggle()
+    onTriggered: root.toggleMini()
   }
 
   Timer {
@@ -575,7 +577,7 @@ Ui.Panel {
       text: "󰗃"
       tooltipText: root.barTooltipText
       active: root.opened
-      pressFeedbackButtons: Qt.RightButton | Qt.MiddleButton
+      pressFeedbackButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
       onPressed: function(buttonCode) { root.handleBarClick(buttonCode) }
       onWheelMoved: function(delta) { root.handleBarWheel(delta) }
     }
