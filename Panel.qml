@@ -584,15 +584,36 @@ Ui.Panel {
 
     Item {
       id: labelSlot
+      property var bar: root.bar
+      property var registeredBar: null
       readonly property bool shown: root.showBarDetails && !root.vertical && root.barTrackLabel !== ""
       readonly property real targetWidth: shown
         ? Math.round(Math.min(root.maxTitleWidth, trackLabelText.implicitWidth) + Style.space(4))
         : 0
+      readonly property bool tooltipHovered: visible && labelMouse.containsMouse
+
+      function triggerPress(button) {
+        if (root.bar) root.bar.hideTooltip(labelSlot)
+        root.handleBarClick(button)
+      }
+
+      function syncClickRegistration() {
+        if (registeredBar && registeredBar.unregisterClickTarget) registeredBar.unregisterClickTarget(labelSlot)
+        registeredBar = bar
+        if (registeredBar && registeredBar.registerClickTarget) registeredBar.registerClickTarget(labelSlot)
+      }
 
       visible: width > 0
       width: targetWidth
       height: root.barSize
       clip: true
+
+      onBarChanged: syncClickRegistration()
+      onVisibleChanged: if (!visible && root.bar) root.bar.hideTooltip(labelSlot)
+      Component.onCompleted: syncClickRegistration()
+      Component.onDestruction: {
+        if (registeredBar && registeredBar.unregisterClickTarget) registeredBar.unregisterClickTarget(labelSlot)
+      }
 
       Behavior on width {
         NumberAnimation {
@@ -664,13 +685,14 @@ Ui.Panel {
       }
 
       MouseArea {
+        id: labelMouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onEntered: if (root.bar) root.bar.showTooltip(parent, root.barTooltipText)
-        onExited: if (root.bar) root.bar.hideTooltip(parent)
-        onClicked: function(mouse) { root.handleBarClick(mouse.button) }
+        onEntered: if (root.bar) root.bar.showTooltip(labelSlot, root.barTooltipText)
+        onExited: if (root.bar) root.bar.hideTooltip(labelSlot)
+        onClicked: function(mouse) { labelSlot.triggerPress(mouse.button) }
         onWheel: function(wheel) { root.handleBarWheel(wheel.angleDelta.y) }
       }
     }
