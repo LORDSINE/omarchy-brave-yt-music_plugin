@@ -55,8 +55,8 @@ omarchy bar move dxn.yt-music --section centerEnd --after omarchy.weather
 
 | Action | Behavior |
 | :--- | :--- |
-| **Left-click** (icon / title) | No action (reserved) |
-| **Right-click** (icon / title) | Toggle dropdown controls & synced lyrics popup |
+| **Left-click** (icon / title) | Toggle dropdown controls & synced lyrics popup |
+| **Right-click** (icon / title) | Toggle floating mini-player popout |
 | **Double right-click** (icon / title) | Switch straight to your Brave YouTube Music workspace |
 | **Middle-click** (icon / title) | Play / Pause |
 | **Scroll wheel** (icon / title) | Previous / Next track |
